@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telemedicine Kabupaten Bandung - Terintegrasi RSUD Otista</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome untuk Icon -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#0284c7', // Sky-600 (Warna Khas Medis Modern)
+                        primaryDark: '#0369a1',
+                        secondary: '#10b981', // Emerald-500
+                        rsud: '#1e3a8a', // Navy RSUD Otista
+                        darkbg: '#0b1329', // Deep dark mode
+                        darkcard: '#1c2541', 
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Desain Custom Scrollbar untuk Daftar Puskesmas */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .dark .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Hover & Tap Effects yang aman bagi Lansia */
+        .tap-target {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tap-target:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 dark:bg-darkbg dark:text-slate-100 min-h-screen pb-20 transition-colors duration-300">
+
+    <!-- TOP MINI HEADER (Informasi Kontak & Panggilan Darurat) -->
+    <div class="bg-slate-100 dark:bg-slate-800 text-xs py-2 text-slate-600 dark:text-slate-400 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <span><i class="fas fa-phone text-primary mr-1"></i> Call Center: <strong>119</strong></span>
+                <span class="hidden md:inline"><i class="fas fa-envelope text-primary mr-1"></i> dinkes@bandungkab.go.id</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="font-medium text-red-600 dark:text-red-400 animate-pulse"><i class="fas fa-circle mr-1 text-[8px]"></i> Server RSUD Otista Terhubung</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN HEADER / NAVBAR -->
+    <header class="bg-white dark:bg-darkcard shadow-md sticky top-0 z-50 transition-colors duration-300 border-b border-slate-100 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <!-- Logo Instansi / Rumah Sakit -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-tr from-sky-500 to-blue-700 text-white p-2.5 rounded-2xl shadow-md shadow-sky-500/20">
+                        <i class="fas fa-hospital-alt text-2xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">PEMKAB</span>
+                            <h1 class="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight leading-none">e-Health</h1>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5">Koneksi Terpusat RSUD Otista & Puskesmas</p>
+                    </div>
+                </div>
+                
+                <!-- Navigasi Tengah ala Mayapada (Sangat Informatif) -->
+                <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                    <a href="#" class="text-primary dark:text-sky-400 border-b-2 border-primary pb-1">Beranda</a>
+                    <a href="#" onclick="openModal('modal-puskesmas')" class="hover:text-primary transition">32 Puskesmas</a>
+                    <a href="#" class="hover:text-primary transition">Layanan JKN/BPJS</a>
+                    <a href="#" class="hover:text-primary transition">Panduan Lansia</a>
+                </nav>
+                
+                <!-- Sisi Kanan (Aksi Cepat) -->
+                <div class="flex items-center gap-3">
+                    <!-- Tombol Panggilan Darurat Medis (Sangat Penting bagi Lansia) -->
+                    <button onclick="triggerEmergencyCall()" class="tap-target bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-md shadow-red-600/20 flex items-center gap-2">
+                        <i class="fas fa-phone-alt"></i> <span class="hidden sm:inline">Panggil Darurat</span>
+                    </button>
+
+                    <!-- Switcher Mode Gelap / Terang -->
+                    <button onclick="toggleDarkMode()" class="w-11 h-11 rounded-xl flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Ganti Tema">
+                        <i id="icon-moon" class="fas fa-moon text-lg"></i>
+                        <i id="icon-sun" class="fas fa-sun text-lg hidden"></i>
+                    </button>
+
+                    <!-- Profil & Role Selector -->
+                    <div class="relative">
+                        <button onclick="toggleDropdown('profile-dropdown')" class="tap-target flex items-center gap-2 bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 p-1.5 pr-3 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                            <div class="w-8 h-8 bg-slate-200 dark:bg-slate-600 rounded-full overflow-hidden border-2 border-white dark:border-slate-500 shadow">
+                                <img id="avatar-img" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Grandpa&backgroundColor=b6e3f4" alt="Foto Profil" class="w-full h-full object-cover">
+                            </div>
+                            <span id="header-user-badge" class="text-xs font-bold text-slate-700 dark:text-slate-300 hidden md:inline">Menu Masuk</span>
+                            <i class="fas fa-chevron-down text-xxs text-slate-400"></i>
+                        </button>
+                        
+                        <!-- Dropdown Menu -->
+                        <div id="profile-dropdown" class="hidden absolute right-0 mt-3 w-64 bg-white dark:bg-darkcard border border-slate-100 dark:border-slate-800 shadow-2xl rounded-2xl overflow-hidden z-50">
+                            <div class="p-4 bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700">
+                                <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Peran Pengguna</p>
+                                <p id="role-text-dropdown" class="font-bold text-slate-800 dark:text-white mt-0.5">Pasien (Budi Santoso)</p>
+                            </div>
+                            <div class="p-2 space-y-1">
+                                <button onclick="switchRole('Pasien')" class="w-full text-left px-4 py-3 text-sm text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40 hover:text-primary rounded-xl font-semibold transition">
+                                    <i class="fas fa-user-circle mr-3 text-sky-500"></i> Masuk sebagai Pasien
+                                </button>
+                                <button onclick="switchRole('Dokter')" class="w-full text-left px-4 py-3 text-sm text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-950/40 hover:text-primary rounded-xl font-semibold transition">
+                                    <i class="fas fa-user-md mr-3 text-indigo-500"></i> Masuk sebagai Dokter RS
+                                </button>
+                                <div class="border-t border-slate-100 dark:border-slate-700 my-1"></div>
+                                <button onclick="triggerLogout()" class="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl font-semibold transition">
+                                    <i class="fas fa-sign-out-alt mr-3"></i> Keluar Akun
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO BANNER SECTION (Sangat Bersih & Mengagumkan Seperti Mayapada) -->
+    <section class="relative bg-gradient-to-r from-blue-900 via-[#102a43] to-slate-900 text-white overflow-hidden py-16 md:py-24">
+        <!-- Elemen Dekorasi Latar Belakang -->
+        <div class="absolute inset-0 opacity-10">
+            <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" stroke-width="1"/>
+                    </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#grid)" />
+            </svg>
+        </div>
+        <div class="absolute -top-24 -left-24 w-96 h-96 bg-sky-500 rounded-full filter blur-3xl opacity-20"></div>
+        <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-emerald-500 rounded-full filter blur-3xl opacity-20"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                
+                <!-- Deskripsi Banner (Kiri) -->
+                <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                    <span class="inline-flex items-center gap-2 bg-sky-500/20 text-sky-300 font-bold text-xs px-3.5 py-1.5 rounded-full border border-sky-500/30">
+                        <i class="fas fa-shield-alt"></i> Layanan Resmi Dinas Kesehatan Kab. Bandung
+                    </span>
+                    <h2 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight">
+                        Telemedicine Pemerintah <br class="hidden md:inline">
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-emerald-300">Aman, Cepat, dan Gratis!</span>
+                    </h2>
+                    <p class="text-slate-300 text-base md:text-lg max-w-2xl mx-auto lg:mx-0">
+                        Menghubungkan langsung seluruh warga puskesmas dengan dokter spesialis di <strong>RSUD Otista Soreang</strong> tanpa perlu mengantre dan menempuh perjalanan jauh.
+                    </p>
+
+                    <!-- Tombol Lokasi Puskesmas yang Menarik & Informatif -->
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start items-center pt-2">
+                        <button onclick="openModal('modal-puskesmas')" class="tap-target bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md px-5 py-3 rounded-2xl font-bold flex items-center gap-3 transition">
+                            <i class="fas fa-map-marked-alt text-sky-400 text-lg animate-bounce"></i>
+                            <div class="text-left">
+                                <p class="text-[10px] text-slate-300 uppercase font-semibold">Ubah Puskesmas Rujukan</p>
+                                <p id="lokasi-puskesmas" class="text-sm font-bold">Puskesmas Bojongsoang</p>
+                            </div>
+                            <i class="fas fa-chevron-down text-xs text-slate-400"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Visual Maskot / Grafik Telemedicine (Kanan) -->
+                <div class="lg:col-span-5 hidden lg:flex justify-center">
+                    <div class="relative bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-md w-full max-w-sm shadow-2xl">
+                        <!-- Header Box Interaktif -->
+                        <div class="flex items-center gap-3 border-b border-white/10 pb-4 mb-4">
+                            <div class="w-10 h-10 bg-emerald-500/20 text-emerald-400 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-video"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm">Sesi Konsultasi Aktif</h4>
+                                <p class="text-[10px] text-slate-400">Menggunakan Jaringan VPN Terenkripsi</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Mini Alur Visual -->
+                        <div class="space-y-4">
+                            <div class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-sky-500 text-xs font-bold flex items-center justify-center">1</span>
+                                <p class="text-xs text-slate-200">Datang ke Puskesmas & Ajukan Layanan Dokter RSUD Otista</p>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-sky-500 text-xs font-bold flex items-center justify-center">2</span>
+                                <p class="text-xs text-slate-200">Hubungkan panggilan video dokter spesialis melalui tablet puskesmas</p>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-emerald-500 text-xs font-bold flex items-center justify-center"><i class="fas fa-check text-[9px]"></i></span>
+                                <p class="text-xs text-slate-200">Resep obat dikirim digital & langsung diambil gratis di apotek puskesmas</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
+
+        <!-- OVERLAPPING QUICK ACTION CARDS (Tiru Desain Grid Mayapada, Ramah Lansia) -->
+        <section class="-mt-10 mb-12">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 shadow-2xl rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                
+                <!-- Card 1: Konsultasi Spesialis (Biru) -->
+                <button onclick="toggleSection('form-rujukan')" class="tap-target group bg-blue-600 hover:bg-blue-700 text-white p-6 text-left flex flex-col justify-between min-h-[160px] relative overflow-hidden transition-all duration-300">
+                    <div class="absolute -right-6 -bottom-6 text-white/10 text-9xl font-bold group-hover:scale-110 transition-transform">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <div class="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center text-2xl">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <div class="mt-4 relative z-10">
+                        <h4 class="font-extrabold text-lg leading-tight flex items-center gap-2">
+                            Konsultasi Spesialis <i class="fas fa-arrow-right text-xs opacity-70 group-hover:translate-x-1.5 transition-transform"></i>
+                        </h4>
+                        <p class="text-xs text-blue-100 mt-1">Konsultasi Tatap Muka Online Dokter RSUD Otista</p>
+                    </div>
+                </button>
+
+                <!-- Card 2: Pengajuan Resep (Hijau) -->
+                <button onclick="openModal('modal-resep')" class="tap-target group bg-emerald-600 hover:bg-emerald-750 text-white p-6 text-left flex flex-col justify-between min-h-[160px] relative overflow-hidden transition-all duration-300">
+                    <div class="absolute -right-6 -bottom-6 text-white/10 text-9xl font-bold group-hover:scale-110 transition-transform">
+                        <i class="fas fa-pills"></i>
+                    </div>
+                    <div class="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center text-2xl">
+                        <i class="fas fa-pills"></i>
+                    </div>
+                    <div class="mt-4 relative z-10">
+                        <h4 class="font-extrabold text-lg leading-tight flex items-center gap-2">
+                            Apotek & Resep <i class="fas fa-arrow-right text-xs opacity-70 group-hover:translate-x-1.5 transition-transform"></i>
+                        </h4>
+                        <p class="text-xs text-emerald-100 mt-1">Isi data dan tebus resep obat gratis di Puskesmas</p>
+                    </div>
+                </button>
+
+                <!-- Card 3: Rekam Medis Pasien (Oranye) -->
+                <button onclick="openModal('modal-rekam')" class="tap-target group bg-amber-600 hover:bg-amber-700 text-white p-6 text-left flex flex-col justify-between min-h-[160px] relative overflow-hidden transition-all duration-300">
+                    <div class="absolute -right-6 -bottom-6 text-white/10 text-9xl font-bold group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-medical-alt"></i>
+                    </div>
+                    <div class="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center text-2xl">
+                        <i class="fas fa-file-medical-alt"></i>
+                    </div>
+                    <div class="mt-4 relative z-10">
+                        <h4 class="font-extrabold text-lg leading-tight flex items-center gap-2">
+                            Isi Rekam Medis <i class="fas fa-arrow-right text-xs opacity-70 group-hover:translate-x-1.5 transition-transform"></i>
+                        </h4>
+                        <p class="text-xs text-amber-100 mt-1">Perbarui data kesehatan & ukur fisik secara berkala</p>
+                    </div>
+                </button>
+
+                <!-- Card 4: Jadwal Kontrol Pasien (Ungu) -->
+                <button onclick="openModal('modal-jadwal')" class="tap-target group bg-violet-600 hover:bg-violet-700 text-white p-6 text-left flex flex-col justify-between min-h-[160px] relative overflow-hidden transition-all duration-300">
+                    <div class="absolute -right-6 -bottom-6 text-white/10 text-9xl font-bold group-hover:scale-110 transition-transform">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div class="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center text-2xl">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div class="mt-4 relative z-10">
+                        <h4 class="font-extrabold text-lg leading-tight flex items-center gap-2">
+                            Jadwal Antrean RS <i class="fas fa-arrow-right text-xs opacity-70 group-hover:translate-x-1.5 transition-transform"></i>
+                        </h4>
+                        <p class="text-xs text-violet-100 mt-1">Booking antrean periksa tatap muka langsung</p>
+                    </div>
+                </button>
+
+            </div>
+        </section>
+
+        <!-- AREA INTEGRASI STATUS PASIEN & KARTU JKN-BPJS -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Selamat Datang & Deskripsi Medis (Kiri) -->
+            <div class="lg:col-span-7 space-y-6 flex flex-col justify-center">
+                <div class="bg-white dark:bg-darkcard border border-slate-100 dark:border-slate-800 p-6 md:p-8 rounded-3xl shadow-sm space-y-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Sistem Pasien Aktif</p>
+                    </div>
+                    <h3 class="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight">
+                        Selamat Datang, <br>
+                        <span id="user-name" class="text-primary dark:text-sky-400">Bapak Budi Santoso</span>
+                    </h3>
+                    <p id="user-greeting" class="text-slate-500 dark:text-slate-400 text-sm md:text-base leading-relaxed">
+                        Anda terdaftar sebagai pasien aktif di faskes primer Kabupaten Bandung. Melalui sistem portal terintegrasi ini, seluruh pembiayaan telekonsultasi dan obat-obatan gratis karena ditanggung penuh oleh BPJS JKN-KIS.
+                    </p>
+                    <div class="flex flex-wrap gap-2 pt-2">
+                        <span class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-semibold px-3.5 py-2 rounded-xl">Faskes Asal: Bojongsoang</span>
+                        <span class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-semibold px-3.5 py-2 rounded-xl">Rujukan Utama: RSUD Otista</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu Simulasi BPJS KIS Kesehatan yang Nyata (Kanan) -->
+            <div class="lg:col-span-5">
+                <div id="card-bpjs" class="bg-gradient-to-br from-teal-600 via-emerald-600 to-green-700 text-white rounded-3xl p-6 shadow-xl shadow-green-600/20 relative overflow-hidden transition-all duration-300">
+                    <div class="absolute right-0 top-0 w-40 h-40 bg-white opacity-[0.08] rounded-full -mr-12 -mt-12 blur-2xl"></div>
+                    
+                    <div class="relative z-10 flex flex-col justify-between h-full min-h-[220px]">
+                        <!-- Bagian Atas Kartu -->
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-[10px] uppercase font-bold text-emerald-100 tracking-wider">KARTU DIGITAL JKN-KIS</p>
+                                <h4 class="text-lg font-extrabold tracking-wide mt-0.5">BPJS Kesehatan</h4>
+                            </div>
+                            <div class="bg-white/20 border border-white/30 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-green-300 animate-pulse"></span>
+                                AKTIF
+                            </div>
+                        </div>
+
+                        <!-- Bagian Tengah Kartu -->
+                        <div class="my-6">
+                            <p class="text-[10px] text-emerald-100">Nomor Kepesertaan JKN</p>
+                            <p class="font-mono text-xl font-bold tracking-widest mt-0.5 bg-black/20 px-3 py-1.5 rounded-xl w-fit">0001 2345 6789</p>
+                        </div>
+
+                        <!-- Bagian Bawah Kartu -->
+                        <div class="flex justify-between items-end border-t border-white/10 pt-4">
+                            <div>
+                                <p class="text-[9px] uppercase font-semibold text-emerald-100">Nama Lengkap Pasien</p>
+                                <p id="bpjs-user-name" class="font-bold text-sm">BUDI SANTOSO</p>
+                            </div>
+                            <!-- Barcode Simulasi ala Mayapada Portal -->
+                            <div class="flex flex-col items-center bg-white p-1 rounded-lg">
+                                <div class="w-16 h-6 flex items-center gap-0.5 justify-center overflow-hidden">
+                                    <div class="w-1 h-full bg-slate-900"></div><div class="w-[2px] h-full bg-slate-900"></div><div class="w-2 h-full bg-slate-900"></div><div class="w-[3px] h-full bg-slate-900"></div><div class="w-1 h-full bg-slate-900"></div><div class="w-3 h-full bg-slate-900"></div><div class="w-[1px] h-full bg-slate-900"></div><div class="w-[2px] h-full bg-slate-900"></div><div class="w-1 h-full bg-slate-900"></div>
+                                </div>
+                                <span class="text-[6px] text-slate-800 font-bold mt-0.5">TERINTEGRASI</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- FORM TELEMEDICINE (KONSULTASI SPESIALIS) -->
+        <section id="form-rujukan" class="hidden bg-white dark:bg-darkcard rounded-3xl shadow-xl border border-slate-100 dark:border-slate-800 overflow-hidden mt-10 transform transition-all duration-300">
+            <div class="bg-gradient-to-r from-blue-900 to-rsud p-6 text-white flex items-center gap-4">
+                <div class="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center text-2xl">
+                    <i class="fas fa-video"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl md:text-2xl font-bold">Buat Janji Telekonsultasi Jarak Jauh</h3>
+                    <p class="text-blue-200 text-xs md:text-sm">Silakan isi keluhan pasien secara jujur dan detail sebelum panggilan dimulai</p>
+                </div>
+            </div>
+            <div class="p-6 md:p-8">
+                <form id="consultation-form" class="space-y-6">
+                    <div>
+                        <label class="block text-md font-bold text-slate-800 dark:text-slate-200 mb-2">1. Pilih Dokter Spesialis RSUD Otista yang dituju:</label>
+                        <select id="select-spesialis" class="w-full bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-4 py-3.5 text-base focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all cursor-pointer font-semibold">
+                            <option value="">-- Pilih Spesialis --</option>
+                            <option value="dalam">Spesialis Penyakit Dalam (Keluhan Lambung, Jantung, Diabetes, dll)</option>
+                            <option value="saraf">Spesialis Saraf (Keluhan Kebas, Sering Pusing Berat, Pasca Stroke)</option>
+                            <option value="mata">Spesialis Mata (Keluhan Kabur, Selaput Katarak, Gangguan Penglihatan)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-md font-bold text-slate-800 dark:text-slate-200 mb-2">2. Deskripsikan apa yang Anda rasakan saat ini (Gejala Utama):</label>
+                        <textarea id="keluhan-text" rows="3" class="w-full bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white rounded-2xl px-4 py-3.5 text-base focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all resize-none" placeholder="Tuliskan keluhan yang dirasakan, contoh: Nyeri bagian dada kiri menjalar ke bahu sejak tadi pagi..."></textarea>
+                    </div>
+                    
+                    <div class="bg-amber-50 dark:bg-amber-950/20 border-l-4 border-amber-500 p-4 rounded-r-2xl flex gap-3 items-start">
+                        <i class="fas fa-info-circle text-amber-500 text-xl mt-0.5"></i>
+                        <div class="text-xs md:text-sm text-amber-800 dark:text-amber-300">
+                            <strong>Pemberitahuan Sistem Keamanan Data:</strong> Konsultasi video telemedicine di faskes daerah ini dilindungi enkripsi VPN Diskominfo. Data rekam medis langsung tersinkronisasi ke server pusat RSUD Otista.
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
+                        <button type="button" onclick="toggleSection('form-rujukan')" class="px-6 py-3.5 rounded-xl font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Batal</button>
+                        <button type="button" onclick="submitTelemedicine()" class="px-6 py-3.5 rounded-xl font-bold text-white bg-primary hover:bg-primaryDark transition-all shadow-lg shadow-sky-500/20 flex items-center gap-2">
+                            <i class="fas fa-paper-plane"></i> Kirim Permintaan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== AREA MODAL LAYANAN ==================== -->
+
+    <!-- Modal 1: Pemilihan 32 Puskesmas (Daftar Lengkap Kabupaten Bandung) -->
+    <div id="modal-puskesmas" class="fixed inset-0 z-[100] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/60 modal-overlay" onclick="closeModal('modal-puskesmas')"></div>
+        <div class="relative bg-white dark:bg-darkcard w-full max-w-lg rounded-3xl shadow-2xl p-6 m-4 transform scale-95 transition-transform duration-300" id="modal-content-puskesmas">
+            <div class="flex justify-between items-center mb-4 border-b dark:border-slate-800 pb-4">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-map-marker-alt text-red-500 text-lg"></i>
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white">Daftar 32 Puskesmas Kab. Bandung</h3>
+                </div>
+                <button onclick="closeModal('modal-puskesmas')" class="text-slate-400 hover:text-red-500 text-2xl font-bold transition">&times;</button>
+            </div>
+            
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3 font-semibold">Semua puskesmas di bawah ini telah terintegrasi dengan data center RSUD Otista:</p>
+            
+            <div class="mb-4 relative">
+                <input type="text" id="puskesmas-search" oninput="searchPuskesmas()" placeholder="Ketik nama puskesmas..." class="w-full px-4 py-3 pl-10 bg-slate-50 dark:bg-slate-800 border dark:border-slate-700 rounded-2xl focus:outline-none focus:ring-2 focus:ring-primary dark:text-white">
+                <i class="fas fa-search text-slate-400 absolute left-4 top-3.5"></i>
+            </div>
+            
+            <div id="puskesmas-list" class="max-h-72 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                <!-- Daftar Puskesmas Terisi Banyak Sesuai Permintaan Dosen -->
+                <button onclick="changePuskesmas('Bojongsoang')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Bojongsoang</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Baleendah')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Baleendah</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Ciparay')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Ciparay</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Majalaya')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Majalaya</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Soreang')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Soreang (Pusat Sentral)</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Cileunyi')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Cileunyi</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Banjaran')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Banjaran</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Margahayu')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Margahayu</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Ciwidey')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Ciwidey</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Pangalengan')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Pangalengan</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Rancaekek')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Rancaekek</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+                <button onclick="changePuskesmas('Cicalengka')" class="puskesmas-item w-full text-left px-4 py-3.5 hover:bg-sky-50 dark:hover:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 font-semibold flex justify-between items-center transition">
+                    <span>Puskesmas Cicalengka</span> <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Online</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Form Pengajuan / Cek Resep Obat (Sederhana untuk Lansia) -->
+    <div id="modal-resep" class="fixed inset-0 z-[100] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/60 modal-overlay" onclick="closeModal('modal-resep')"></div>
+        <div class="relative bg-white dark:bg-darkcard w-full max-w-md rounded-3xl shadow-2xl p-6 m-4 transform scale-95 transition-transform duration-300" id="modal-content-resep">
+            <div class="flex justify-between items-center mb-4 border-b dark:border-slate-800 pb-3">
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white"><i class="fas fa-pills text-emerald-500 mr-2"></i>E-Resep & Tebus Obat</h3>
+                <button onclick="closeModal('modal-resep')" class="text-slate-400 hover:text-red-500 text-2xl font-bold transition">&times;</button>
+            </div>
+            
+            <form class="space-y-4">
+                <div class="bg-emerald-50 dark:bg-emerald-950/25 p-4 rounded-2xl border border-emerald-100 dark:border-emerald-900 mb-3">
+                    <p class="text-xs text-emerald-800 dark:text-emerald-300 font-bold"><i class="fas fa-info-circle mr-1"></i> Resep Terakhir dari RSUD Otista:</p>
+                    <p class="text-sm text-slate-700 dark:text-slate-300 mt-1 font-semibold">Paracetamol 500mg, Amoxicillin 500mg, Vitamin C 100mg</p>
+                    <p class="text-[10px] text-emerald-600 dark:text-emerald-400 mt-2 font-bold uppercase">Status: Siap Diambil di Apotek Puskesmas</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Butuh Obat Apa? (Input Mandiri)</label>
+                    <input type="text" id="resep-obat-nama" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 dark:text-white" placeholder="Contoh: Obat Darah Tinggi / Insulin">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Gejala atau Keluhan (Alasan Butuh Obat)</label>
+                    <textarea id="resep-obat-alasan" rows="2" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 dark:text-white resize-none" placeholder="Tulis keluhan secara sederhana..."></textarea>
+                </div>
+                <button type="button" onclick="submitModalData('modal-resep', 'resep-obat-nama', 'resep-obat-alasan', 'Permintaan E-Resep Anda berhasil diajukan ke Apoteker Puskesmas.')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl transition shadow-lg shadow-emerald-500/20">Ajukan Tebus Obat JKN</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 3: Input Data Kesehatan / Rekam Medis Mandiri -->
+    <div id="modal-rekam" class="fixed inset-0 z-[100] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/60 modal-overlay" onclick="closeModal('modal-rekam')"></div>
+        <div class="relative bg-white dark:bg-darkcard w-full max-w-md rounded-3xl shadow-2xl p-6 m-4 transform scale-95 transition-transform duration-300" id="modal-content-rekam">
+            <div class="flex justify-between items-center mb-4 border-b dark:border-slate-800 pb-3">
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white"><i class="fas fa-file-medical-alt text-amber-500 mr-2"></i>Pembaruan Rekam Medis</h3>
+                <button onclick="closeModal('modal-rekam')" class="text-slate-400 hover:text-red-500 text-2xl font-bold transition">&times;</button>
+            </div>
+            
+            <form class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Tinggi Badan (cm)</label>
+                        <input type="number" id="rekam-tb" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border dark:border-slate-700 rounded-xl dark:text-white" placeholder="Contoh: 165">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Berat Badan (kg)</label>
+                        <input type="number" id="rekam-bb" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border dark:border-slate-700 rounded-xl dark:text-white" placeholder="Contoh: 60">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Riwayat Penyakit Penyerta (Komorbid)</label>
+                    <input type="text" id="rekam-komorbid" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border dark:border-slate-700 rounded-xl dark:text-white" placeholder="Contoh: Darah Tinggi / Diabetes">
+                </div>
+                <button type="button" onclick="submitModalData('modal-rekam', 'rekam-tb', 'rekam-bb', 'Data fisik & Rekam medis mandiri berhasil disinkronisasi ke server RSUD Otista.')" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3.5 rounded-xl transition shadow-lg shadow-amber-500/20">Perbarui Rekam Medis</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 4: Booking Jadwal Kontrol (Tatap Muka / Online) -->
+    <div id="modal-jadwal" class="fixed inset-0 z-[100] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/60 modal-overlay" onclick="closeModal('modal-jadwal')"></div>
+        <div class="relative bg-white dark:bg-darkcard w-full max-w-md rounded-3xl shadow-2xl p-6 m-4 transform scale-95 transition-transform duration-300" id="modal-content-jadwal">
+            <div class="flex justify-between items-center mb-4 border-b dark:border-slate-800 pb-3">
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white"><i class="fas fa-calendar-alt text-purple-500 mr-2"></i>Buat Jadwal Antrean RS</h3>
+                <button onclick="closeModal('modal-jadwal')" class="text-slate-400 hover:text-red-500 text-2xl font-bold transition">&times;</button>
+            </div>
+            
+            <form class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Pilih Tanggal Kontrol</label>
+                    <input type="date" id="jadwal-date" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border dark:border-slate-700 rounded-xl dark:text-white font-semibold cursor-pointer">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Pilih Spesialis / Poli RSUD Otista</label>
+                    <select id="jadwal-poli" class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border dark:border-slate-700 rounded-xl dark:text-white font-semibold cursor-pointer">
+                        <option>Poli Penyakit Dalam (Lansia & Umum)</option>
+                        <option>Poli Saraf & Otot</option>
+                        <option>Poli Jantung & Pembuluh Darah</option>
+                        <option>Poli KIA & Anak</option>
+                    </select>
+                </div>
+                <button type="button" onclick="submitModalData('modal-jadwal', 'jadwal-date', 'jadwal-poli', 'Nomor antrean rujukan RSUD Otista berhasil di-booking. Silakan cek Whatsapp Anda.')" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3.5 rounded-xl transition shadow-lg shadow-purple-500/20">Ambil Nomor Antrean</button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ==================== PREMIUM SYSTEM TOAST NOTIFICATION (Bebas dari browser alert) ==================== -->
+    <div id="toast-notif" class="fixed bottom-6 right-6 z-[200] hidden bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 transition-all transform translate-y-10 opacity-0 duration-300">
+        <div id="toast-icon" class="w-8 h-8 rounded-full flex items-center justify-center text-lg"></div>
+        <div>
+            <h5 id="toast-title" class="font-bold text-sm">Notifikasi Sistem</h5>
+            <p id="toast-message" class="text-xs opacity-80 mt-0.5">Berhasil memproses aksi.</p>
+        </div>
+    </div>
+
+
+    <!-- ==================== SYSTEM SCRIPTS ==================== -->
+    <script>
+        // 1. Script Toggle Dark Mode
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            
+            const iconMoon = document.getElementById('icon-moon');
+            const iconSun = document.getElementById('icon-sun');
+            
+            if (html.classList.contains('dark')) {
+                iconMoon.classList.add('hidden');
+                iconSun.classList.remove('hidden');
+            } else {
+                iconMoon.classList.remove('hidden');
+                iconSun.classList.add('hidden');
+            }
+        }
+
+        // 2. Script Tampilkan/Sembunyikan Elemen
+        function toggleSection(sectionId) {
+            const el = document.getElementById(sectionId);
+            el.classList.toggle('hidden');
+            if (!el.classList.contains('hidden')) {
+                el.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // 3. Script Dropdown Profile (Login/Logout)
+        function toggleDropdown(id) {
+            const dropdown = document.getElementById(id);
+            dropdown.classList.toggle('hidden');
+        }
+
+        window.onclick = function(event) {
+            if (!event.target.closest('.relative')) {
+                const dropdowns = document.querySelectorAll('[id$="-dropdown"]');
+                dropdowns.forEach(dd => dd.classList.add('hidden'));
+            }
+        }
+
+        // 4. Script Ganti Role (Dokter/Pasien)
+        function switchRole(role) {
+            const nameEl = document.getElementById('user-name');
+            const greetingEl = document.getElementById('user-greeting');
+            const roleText = document.getElementById('role-text-dropdown');
+            const avatar = document.getElementById('avatar-img');
+            const cardBpjs = document.getElementById('card-bpjs');
+            const bpjsName = document.getElementById('bpjs-user-name');
+            const badge = document.getElementById('header-user-badge');
+
+            if(role === 'Dokter') {
+                nameEl.innerText = "dr. Andi (Spesialis Dalam)";
+                greetingEl.innerText = "Selamat bertugas kembali! Hari ini terdapat 5 permintaan telekonsultasi aktif dari faskes Bojongsoang & Baleendah.";
+                roleText.innerText = "Dokter RSUD Otista";
+                avatar.src = "https://api.dicebear.com/7.x/avataaars/svg?seed=Doctor&backgroundColor=c0aede";
+                cardBpjs.classList.add('hidden');
+                badge.innerText = "dr. Andi (Dokter)";
+                showToast("Sistem Masuk", "Berhasil beralih ke akun Dokter RSUD Otista.", "success");
+            } else {
+                nameEl.innerText = "Bapak Budi Santoso";
+                greetingEl.innerText = "Anda terdaftar sebagai pasien aktif di faskes primer Kabupaten Bandung. Melalui sistem portal terintegrasi ini, seluruh pembiayaan telekonsultasi dan obat-obatan gratis karena ditanggung penuh oleh BPJS JKN-KIS.";
+                roleText.innerText = "Pasien (Budi Santoso)";
+                avatar.src = "https://api.dicebear.com/7.x/avataaars/svg?seed=Grandpa&backgroundColor=b6e3f4";
+                cardBpjs.classList.remove('hidden');
+                bpjsName.innerText = "BUDI SANTOSO";
+                badge.innerText = "Bpk. Budi (Pasien)";
+                showToast("Sistem Masuk", "Berhasil masuk sebagai Pasien Budi Santoso.", "success");
+            }
+            toggleDropdown('profile-dropdown');
+        }
+
+        // 5. Script Membuka & Menutup Modals
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            const content = document.getElementById('modal-content-' + modalId.split('-')[1]);
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            const content = document.getElementById('modal-content-' + modalId.split('-')[1]);
+            
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 200);
+        }
+
+        // 6. Pilih Puskesmas
+        function changePuskesmas(namaPuskesmas) {
+            document.getElementById('lokasi-puskesmas').innerText = "Puskesmas " + namaPuskesmas;
+            closeModal('modal-puskesmas');
+            showToast("Lokasi Diubah", "Puskesmas rujukan saat ini diganti ke Puskesmas " + namaPuskesmas + ".", "success");
+        }
+
+        // 7. Cari Puskesmas di Modul List (Penyaringan Dinamis)
+        function searchPuskesmas() {
+            const searchVal = document.getElementById('puskesmas-search').value.toLowerCase();
+            const items = document.querySelectorAll('.puskesmas-item');
+            
+            items.forEach(item => {
+                const text = item.querySelector('span').innerText.toLowerCase();
+                if (text.includes(searchVal)) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+        }
+
+        // 8. Panggilan Darurat Medis
+        function triggerEmergencyCall() {
+            showToast("Panggilan Darurat", "Menghubungi Tim Medis Ambulans Siaga Dinkes Kab. Bandung...", "danger");
+        }
+
+        // 9. Logout Akun
+        function triggerLogout() {
+            showToast("Aksi Logout", "Berhasil keluar secara aman dari sesi e-Health.", "info");
+        }
+
+        // 10. Mengirim Form Telekonsultasi
+        function submitTelemedicine() {
+            const spesialis = document.getElementById('select-spesialis').value;
+            const keluhan = document.getElementById('keluhan-text').value;
+
+            if (!spesialis || !keluhan.trim()) {
+                showToast("Pengisian Gagal", "Mohon pilih dokter spesialis dan isi keluhan Anda terlebih dahulu.", "warning");
+                return;
+            }
+
+            showToast("Pengiriman Berhasil", "Janji telekonsultasi berhasil dibuat! Tim Puskesmas akan segera menghubungi Anda.", "success");
+            document.getElementById('consultation-form').reset();
+            document.getElementById('form-rujukan').classList.add('hidden');
+        }
+
+        // 11. Mengirim Form Data Modal dengan Validasi Sederhana
+        function submitModalData(modalId, input1Id, input2Id, successMsg) {
+            const in1 = document.getElementById(input1Id).value;
+            const in2 = document.getElementById(input2Id).value;
+
+            if (!in1 || !in2) {
+                showToast("Form Tidak Lengkap", "Harap isi semua kolom informasi sebelum menekan tombol.", "warning");
+                return;
+            }
+
+            showToast("Sukses", successMsg, "success");
+            closeModal(modalId);
+            
+            // Bersihkan form
+            document.getElementById(input1Id).value = "";
+            document.getElementById(input2Id).value = "";
+        }
+
+        // 12. Sistem Notifikasi Pop-Up Custom (Bebas dari Alert Bawaan Browser)
+        function showToast(title, message, type = 'success') {
+            const toast = document.getElementById('toast-notif');
+            const tIcon = document.getElementById('toast-icon');
+            const tTitle = document.getElementById('toast-title');
+            const tMessage = document.getElementById('toast-message');
+
+            // Set Warna Icon Berdasarkan Tipe
+            if (type === 'success') {
+                tIcon.className = "w-8 h-8 rounded-full flex items-center justify-center text-lg bg-emerald-500 text-white";
+                tIcon.innerHTML = `<i class="fas fa-check-circle"></i>`;
+            } else if (type === 'danger') {
+                tIcon.className = "w-8 h-8 rounded-full flex items-center justify-center text-lg bg-red-600 text-white";
+                tIcon.innerHTML = `<i class="fas fa-exclamation-triangle"></i>`;
+            } else if (type === 'warning') {
+                tIcon.className = "w-8 h-8 rounded-full flex items-center justify-center text-lg bg-amber-500 text-white";
+                tIcon.innerHTML = `<i class="fas fa-exclamation-circle"></i>`;
+            } else {
+                tIcon.className = "w-8 h-8 rounded-full flex items-center justify-center text-lg bg-blue-500 text-white";
+                tIcon.innerHTML = `<i class="fas fa-info-circle"></i>`;
+            }
+
+            tTitle.innerText = title;
+            tMessage.innerText = message;
+
+            // Memunculkan Toast
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-10', 'opacity-0');
+                toast.classList.add('translate-y-0', 'opacity-100');
+            }, 50);
+
+            // Menyembunyikan Kembali setelah 4 Detik
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-10', 'opacity-0');
+                setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 300);
+            }, 4000);
+        }
+    </script>
+
+</body>
+</html>
